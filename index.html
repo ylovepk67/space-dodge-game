@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="🚀 Mobile-optimized space dodge game. Avoid asteroids and survive as long as possible!">
+    <meta name="keywords" content="space game, dodge game, mobile game, html5 game">
+    <meta name="author" content="ylovepk67">
+    <meta name="theme-color" content="#0a0a1a">
+
+    <meta property="og:title" content="Space Dodge Game">
+    <meta property="og:description" content="🚀 Avoid asteroids and survive in space!">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://ylovepk67.github.io/space-dodge-game/">
+
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Space Dodge">
+
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚀</text></svg>">
+
+    <title>🚀 Space Dodge Game</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', 'Helvetica', sans-serif;
+            background: #0a0a1a;
+            color: #FFFFFF;
+            overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #gameCanvas {
+            display: block;
+            max-width: 100%;
+            max-height: 100%;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            touch-action: none;
+        }
+
+        #ui-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #ui-overlay > * {
+            pointer-events: auto;
+        }
+
+        .screen {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            padding: 20px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        h1 {
+            font-family: 'Courier New', monospace;
+            font-size: 48px;
+            margin-bottom: 20px;
+            animation: blink 2s infinite;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        h2 {
+            font-family: 'Courier New', monospace;
+            font-size: 36px;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .game-btn {
+            font-family: 'Courier New', monospace;
+            font-size: 20px;
+            padding: 15px 30px;
+            min-width: 200px;
+            min-height: 50px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid #FFFFFF;
+            color: #FFFFFF;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 20px 0;
+        }
+
+        .game-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.05);
+        }
+
+        .game-btn:active {
+            transform: scale(0.95);
+        }
+
+        .game-btn:focus {
+            outline: 2px solid #00BFFF;
+            outline-offset: 2px;
+        }
+
+        .high-score, .final-score, .high-score-display {
+            font-size: 20px;
+            margin: 10px 0;
+            color: #FFD700;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        .controls {
+            font-size: 14px;
+            margin-top: 30px;
+            opacity: 0.8;
+        }
+
+        .new-record {
+            color: #00FF00;
+            font-size: 24px;
+            font-weight: bold;
+            margin: 10px 0;
+            animation: pulse 0.5s ease-in-out 3;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        #game-ui {
+            pointer-events: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+        }
+
+        .score-container {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 24px;
+            font-weight: bold;
+            color: #FFD700;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        #landscape-warning {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 36px;
+            }
+
+            h2 {
+                font-size: 28px;
+            }
+
+            .game-btn {
+                font-size: 18px;
+                padding: 12px 24px;
+                min-width: 180px;
+                min-height: 44px;
+            }
+
+            .score-container {
+                font-size: 20px;
+            }
+
+            .controls {
+                font-size: 12px;
+            }
+        }
+
+        @media (orientation: landscape) and (max-height: 500px) {
+            #landscape-warning {
+                display: flex !important;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: #0a0a1a;
+                z-index: 9999;
+                font-size: 24px;
+            }
+
+            #landscape-warning p {
+                margin: 10px;
+            }
+
+            #game-container {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="gameCanvas"></canvas>
+
+        <div id="ui-overlay">
+            <div id="start-screen" class="screen">
+                <h1>🚀 SPACE DODGE</h1>
+                <p class="high-score">High Score: <span id="high-score">0</span></p>
+                <button id="start-btn" class="game-btn" aria-label="Start game">TAP TO START</button>
+                <p class="controls">
+                    📱 Tap left/right to move<br>
+                    💻 Use arrow keys or A/D
+                </p>
+            </div>
+
+            <div id="game-over-screen" class="screen hidden">
+                <h2>GAME OVER</h2>
+                <p class="final-score">Score: <span id="final-score">0</span></p>
+                <p class="high-score-display">High Score: <span id="high-score-display">0</span></p>
+                <p id="new-record" class="new-record hidden">🎉 NEW RECORD!</p>
+                <button id="restart-btn" class="game-btn" aria-label="Restart game">TAP TO RESTART</button>
+            </div>
+
+            <div id="game-ui" class="hidden">
+                <div class="score-container">
+                    <div class="current-score">Score: <span id="current-score">0</span></div>
+                    <div class="best-score">Best: <span id="best-score">0</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="landscape-warning" class="hidden">
+            <p>📱</p>
+            <p>Please rotate your device to portrait mode</p>
+        </div>
+    </div>
+
+    <script>
+        const CONFIG = {
+            CANVAS_WIDTH: 375,
+            CANVAS_HEIGHT: 667,
+            PLAYER_SIZE: 40,
+            PLAYER_SPEED: 8,
+            ASTEROID_MIN_SIZE: 30,
+            ASTEROID_MAX_SIZE: 60,
+            ASTEROID_INITIAL_SPEED: 3,
+            ASTEROID_SPAWN_RATE: 1000,
+            DIFFICULTY_INCREASE_INTERVAL: 10000,
+            DIFFICULTY_MULTIPLIER: 1.1,
+            MAX_DIFFICULTY_MULTIPLIER: 3,
+            STAR_COUNT: 100,
+            FPS: 60,
+            SCORE_PER_ASTEROID: 10,
+            SCORE_PER_SECOND: 1,
+            ASTEROID_COLORS: ['#808080', '#A9A9A9', '#696969']
+        };
+
+        function loadHighScore() {
+            try {
+                const saved = localStorage.getItem('spaceGameHighScore');
+                return saved ? parseInt(saved) : 0;
+            } catch (e) {
+                return 0;
+            }
+        }
+
+        function saveHighScore(score) {
+            try {
+                localStorage.setItem('spaceGameHighScore', score.toString());
+            } catch (e) {
+                console.error('LocalStorage not available:', e);
+            }
+        }
+
+        class Star {
+            constructor(canvasWidth, canvasHeight) {
+                this.x = Math.random() * canvasWidth;
+                this.y = Math.random() * canvasHeight;
+                this.size = Math.random() * 2 + 1;
+                this.speed = Math.random() * 0.5 + 0.5;
+                this.opacity = Math.random();
+            }
+
+            update(canvasHeight) {
+                this.y += this.speed;
+                if (this.y > canvasHeight) {
+                    this.y = 0;
+                }
+                this.opacity = 0.5 + Math.sin(Date.now() * 0.002) * 0.5;
+            }
+
+            draw(ctx) {
+                ctx.fillStyle = `rgba(255, 255, 255, ${this.opacity})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        class Player {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.width = CONFIG.PLAYER_SIZE;
+                this.height = CONFIG.PLAYER_SIZE;
+                this.speed = CONFIG.PLAYER_SPEED;
+                this.targetX = x;
+            }
+
+            move(direction, canvasWidth) {
+                if (direction === 'left') {
+                    this.targetX -= this.speed * 4;
+                } else if (direction === 'right') {
+                    this.targetX += this.speed * 4;
+                }
+                this.targetX = Math.max(this.width / 2, Math.min(canvasWidth - this.width / 2, this.targetX));
+            }
+
+            update() {
+                const diff = this.targetX - this.x;
+                this.x += diff * 0.25;
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.fillStyle = '#00BFFF';
+                ctx.strokeStyle = '#FFFFFF';
+                ctx.lineWidth = 2;
+
+                ctx.beginPath();
+                ctx.moveTo(0, -this.height / 2);
+                ctx.lineTo(-this.width / 2, this.height / 2);
+                ctx.lineTo(0, this.height / 3);
+                ctx.lineTo(this.width / 2, this.height / 2);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.restore();
+            }
+
+            checkCollision(asteroid) {
+                const dx = this.x - asteroid.x;
+                const dy = this.y - asteroid.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                const radius = (this.width + this.height) / 4;
+                return distance < radius + asteroid.size;
+            }
+        }
+
+        class Asteroid {
+            constructor(x, y, size, speed, color) {
+                this.x = x;
+                this.y = y;
+                this.size = size;
+                this.speed = speed;
+                this.rotation = 0;
+                this.rotationSpeed = (Math.random() - 0.5) * 0.1;
+                this.color = color;
+            }
+
+            update(deltaTime) {
+                this.y += this.speed * (deltaTime / 16);
+                this.rotation += this.rotationSpeed;
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+                ctx.fillStyle = this.color;
+                ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.arc(0, 0, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            isOffScreen(canvasHeight) {
+                return this.y > canvasHeight + this.size;
+            }
+        }
+
+        class Game {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.gameState = 'start';
+                this.score = 0;
+                this.highScore = loadHighScore();
+                this.player = null;
+                this.asteroids = [];
+                this.stars = [];
+                this.difficultyMultiplier = 1;
+                this.lastAsteroidSpawn = 0;
+                this.lastDifficultyIncrease = 0;
+                this.lastScoreUpdate = 0;
+                this.lastShakeTime = 0;
+                this.shakeOffset = { x: 0, y: 0 };
+                this.moveDirection = null;
+                this.gameStartTime = 0;
+                this.asteroidScore = 0;
+                this.setupCanvas();
+                this.initStars();
+                this.bindEvents();
+            }
+
+            setupCanvas() {
+                const dpr = window.devicePixelRatio || 1;
+                const rect = this.canvas.getBoundingClientRect();
+                this.canvas.width = CONFIG.CANVAS_WIDTH * dpr;
+                this.canvas.height = CONFIG.CANVAS_HEIGHT * dpr;
+                this.canvas.style.width = CONFIG.CANVAS_WIDTH + 'px';
+                this.canvas.style.height = CONFIG.CANVAS_HEIGHT + 'px';
+                this.ctx.scale(dpr, dpr);
+                this.canvasWidth = CONFIG.CANVAS_WIDTH;
+                this.canvasHeight = CONFIG.CANVAS_HEIGHT;
+            }
+
+            initStars() {
+                this.stars = [];
+                for (let i = 0; i < CONFIG.STAR_COUNT; i++) {
+                    this.stars.push(new Star(this.canvasWidth, this.canvasHeight));
+                }
+            }
+
+            bindEvents() {
+                const startBtn = document.getElementById('start-btn');
+                const restartBtn = document.getElementById('restart-btn');
+
+                startBtn.addEventListener('click', () => this.start());
+                restartBtn.addEventListener('click', () => this.start());
+
+                const setMoveDirection = (direction) => {
+                    if (this.gameState === 'playing' && this.player) {
+                        this.moveDirection = direction;
+                    }
+                };
+
+                const clearMoveDirection = () => {
+                    this.moveDirection = null;
+                };
+
+                this.canvas.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    if (this.gameState === 'playing' && e.touches.length > 0) {
+                        const touch = e.touches[0];
+                        const rect = this.canvas.getBoundingClientRect();
+                        const x = (touch.clientX - rect.left) * (this.canvasWidth / rect.width);
+                        setMoveDirection(x < this.canvasWidth / 2 ? 'left' : 'right');
+                    }
+                }, { passive: false });
+
+                this.canvas.addEventListener('touchend', (e) => {
+                    if (e.touches.length === 0) clearMoveDirection();
+                }, { passive: false });
+
+                this.canvas.addEventListener('touchcancel', () => clearMoveDirection(), { passive: false });
+
+                this.canvas.addEventListener('touchmove', (e) => {
+                    if (this.gameState === 'playing' && e.touches.length > 0) {
+                        e.preventDefault();
+                        const touch = e.touches[0];
+                        const rect = this.canvas.getBoundingClientRect();
+                        const x = (touch.clientX - rect.left) * (this.canvasWidth / rect.width);
+                        setMoveDirection(x < this.canvasWidth / 2 ? 'left' : 'right');
+                    }
+                }, { passive: false });
+
+                this.canvas.addEventListener('mousedown', (e) => {
+                    if (this.gameState === 'playing') {
+                        const rect = this.canvas.getBoundingClientRect();
+                        const x = (e.clientX - rect.left) * (this.canvasWidth / rect.width);
+                        setMoveDirection(x < this.canvasWidth / 2 ? 'left' : 'right');
+                    }
+                });
+
+                document.addEventListener('mouseup', () => clearMoveDirection());
+
+                document.addEventListener('keydown', (e) => {
+                    if (this.gameState === 'playing' && this.player) {
+                        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                            e.preventDefault();
+                            setMoveDirection('left');
+                        } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                            e.preventDefault();
+                            setMoveDirection('right');
+                        }
+                    }
+                });
+
+                document.addEventListener('keyup', (e) => {
+                    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A' ||
+                        e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                        clearMoveDirection();
+                    }
+                });
+            }
+
+            start() {
+                this.gameState = 'playing';
+                this.score = 0;
+                this.difficultyMultiplier = 1;
+                this.lastAsteroidSpawn = 0;
+                this.lastDifficultyIncrease = performance.now();
+                this.lastScoreUpdate = performance.now();
+                this.gameStartTime = performance.now();
+                this.asteroidScore = 0;
+
+                const startX = this.canvasWidth / 2;
+                const startY = this.canvasHeight - 80;
+                this.player = new Player(startX, startY);
+                this.player.targetX = startX;
+
+                this.asteroids = [];
+
+                document.getElementById('start-screen').classList.add('hidden');
+                document.getElementById('game-over-screen').classList.add('hidden');
+                document.getElementById('game-ui').classList.remove('hidden');
+
+                this.updateUI();
+            }
+
+            spawnAsteroid(currentTime) {
+                const spawnRate = CONFIG.ASTEROID_SPAWN_RATE / this.difficultyMultiplier;
+                if (currentTime - this.lastAsteroidSpawn > spawnRate) {
+                    this.lastAsteroidSpawn = currentTime;
+                    const size = CONFIG.ASTEROID_MIN_SIZE + Math.random() * (CONFIG.ASTEROID_MAX_SIZE - CONFIG.ASTEROID_MIN_SIZE);
+                    const x = size + Math.random() * (this.canvasWidth - size * 2);
+                    const speed = CONFIG.ASTEROID_INITIAL_SPEED * this.difficultyMultiplier;
+                    const color = CONFIG.ASTEROID_COLORS[Math.floor(Math.random() * CONFIG.ASTEROID_COLORS.length)];
+                    this.asteroids.push(new Asteroid(x, -size, size, speed, color));
+                }
+            }
+
+            update(deltaTime) {
+                if (this.gameState !== 'playing') return;
+
+                const currentTime = performance.now();
+
+                if (currentTime - this.lastDifficultyIncrease > CONFIG.DIFFICULTY_INCREASE_INTERVAL) {
+                    this.difficultyMultiplier = Math.min(
+                        CONFIG.MAX_DIFFICULTY_MULTIPLIER,
+                        this.difficultyMultiplier * CONFIG.DIFFICULTY_MULTIPLIER
+                    );
+                    this.lastDifficultyIncrease = currentTime;
+                }
+
+                if (this.moveDirection && this.player) {
+                    this.player.move(this.moveDirection, this.canvasWidth);
+                }
+                this.player.update();
+                this.spawnAsteroid(currentTime);
+
+                this.stars.forEach(star => star.update(this.canvasHeight));
+
+                this.asteroids.forEach(a => a.update(deltaTime));
+
+                const offScreenCount = this.asteroids.filter(a => a.isOffScreen(this.canvasHeight)).length;
+                this.asteroids = this.asteroids.filter(a => !a.isOffScreen(this.canvasHeight));
+                this.asteroidScore += offScreenCount * CONFIG.SCORE_PER_ASTEROID;
+
+                const survivalScore = Math.floor((currentTime - this.gameStartTime) / 1000) * CONFIG.SCORE_PER_SECOND;
+                this.score = survivalScore + this.asteroidScore;
+                this.score += offScreenCount * CONFIG.SCORE_PER_ASTEROID;
+
+                for (const asteroid of this.asteroids) {
+                    if (this.player.checkCollision(asteroid)) {
+                        if (navigator.vibrate) navigator.vibrate(200);
+                        this.gameOver();
+                        return;
+                    }
+                }
+
+                this.updateUI();
+            }
+
+            gameOver() {
+                this.gameState = 'gameover';
+                this.lastShakeTime = performance.now();
+
+                const isNewRecord = this.score > this.highScore;
+                if (isNewRecord) {
+                    this.highScore = this.score;
+                    saveHighScore(this.score);
+                }
+
+                document.getElementById('game-ui').classList.add('hidden');
+                document.getElementById('game-over-screen').classList.remove('hidden');
+                document.getElementById('final-score').textContent = this.score;
+                document.getElementById('high-score-display').textContent = this.highScore;
+                document.getElementById('new-record').classList.toggle('hidden', !isNewRecord);
+            }
+
+            updateUI() {
+                document.getElementById('current-score').textContent = this.score;
+                document.getElementById('best-score').textContent = this.highScore;
+                document.getElementById('high-score').textContent = this.highScore;
+                document.getElementById('high-score-display').textContent = this.highScore;
+            }
+
+            render() {
+                const ctx = this.ctx;
+
+                let offsetX = 0, offsetY = 0;
+                if (this.gameState === 'gameover' && performance.now() - this.lastShakeTime < 500) {
+                    offsetX = (Math.random() - 0.5) * 10;
+                    offsetY = (Math.random() - 0.5) * 10;
+                }
+
+                ctx.save();
+                ctx.translate(offsetX, offsetY);
+
+                ctx.fillStyle = '#0a0a1a';
+                ctx.fillRect(-10, -10, this.canvasWidth + 20, this.canvasHeight + 20);
+
+                this.stars.forEach(star => star.draw(ctx));
+
+                if (this.player) {
+                    this.player.draw(ctx);
+                }
+
+                this.asteroids.forEach(a => a.draw(ctx));
+
+                ctx.restore();
+            }
+        }
+
+        const game = new Game();
+
+        document.getElementById('high-score').textContent = game.highScore;
+
+        let lastTime = 0;
+        function gameLoop(timestamp) {
+            const deltaTime = timestamp - lastTime;
+            lastTime = timestamp;
+
+            if (game.gameState === 'playing') {
+                game.update(deltaTime);
+            }
+
+            game.render();
+            requestAnimationFrame(gameLoop);
+        }
+        requestAnimationFrame(gameLoop);
+
+        window.addEventListener('resize', () => {
+            game.setupCanvas();
+            if (game.stars.length === 0 || game.stars[0].x > game.canvasWidth) {
+                game.initStars();
+            }
+        });
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && game.gameState === 'playing') {
+                game.lastScoreUpdate = performance.now();
+            }
+        });
+    </script>
+</body>
+</html>
